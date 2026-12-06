@@ -24,7 +24,7 @@ well, or from `hf1` below an absolute `RADIOPATH_DATASET_DIR`, and skip without 
 | Command | What it does |
 |---|---|
 | `make dev` | the local stack, see above |
-| `make test` | `go test ./...`; store tests that need SQL skip without `DATABASE_URL` |
+| `make test` | starts Postgres (`db`), runs `go test ./...` and stops it again unless it was already running; store tests that need SQL skip without `DATABASE_URL` |
 | `make vet` | `go vet ./...` |
 | `make check` | `svelte-check` and the Prettier check of the web app |
 | `make format` | formats TypeScript and Svelte with Prettier (`web/.prettierrc`) |

@@ -36,8 +36,11 @@ dev: .env web/node_modules internal/webui/dist/index.html tmp/testfiles
 		echo "Ctrl-C stops everything incl. Postgres"; \
 		$(COMPOSE) run --rm --service-ports --name radiopath-vite --user $$(id -u):$$(id -g) vite
 
+# Starts Postgres for the store tests and stops it afterwards, unless it was already running (make dev).
 test: internal/webui/dist/index.html
-	go test ./...
+	@running=$$($(COMPOSE) ps -q --status running db); \
+		[ -n "$$running" ] || trap '$(COMPOSE) stop db' EXIT; \
+		$(COMPOSE) up -d --wait db && go test ./...
 
 vet: internal/webui/dist/index.html
 	go vet ./...
