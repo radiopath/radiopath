@@ -7,8 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Changed
+## [2.4.4] - 2026-12-06
 
+### Changed
 - `make test` starts the Postgres container for the store tests and stops it afterwards, unless it was already running (by @HB9HIL)
 
 ### Chore
