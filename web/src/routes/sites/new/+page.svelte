@@ -20,7 +20,7 @@
 {#if !from}
 	<SiteForm initial={{ name: '', lat: '', lon: '', antenna_height_m: '10' }} />
 {:else if orig.data}
-	{@const o = orig.data}
+	{const o = $derived(orig.data)}
 	<SiteForm initial={{ name: `${o.name} (copy)`, lat: String(o.lat), lon: String(o.lon), antenna_height_m: String(o.antenna_height_m) }} />
 {:else}
 	<FormErrors error={orig.error} />

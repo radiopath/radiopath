@@ -54,9 +54,9 @@
 				<!-- svelte-ignore a11y_autofocus -->
 				<Input name="password" type="password" autocomplete="new-password" minlength={10} autofocus required bind:value={password} />
 			</Field>
-			<Field label="Repeat"
-				><Input name="password2" type="password" autocomplete="new-password" minlength={10} required bind:value={password2} /></Field
-			>
+			<Field label="Repeat">
+				<Input name="password2" type="password" autocomplete="new-password" minlength={10} required bind:value={password2} />
+			</Field>
 			<Button type="submit" class="w-full" disabled={busy}>Set password</Button>
 		</form>
 		<p class="text-xs text-muted-foreground">At least 10 characters. Every open session of the account is logged out.</p>

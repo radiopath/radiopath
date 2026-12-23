@@ -41,7 +41,7 @@
 {#if sites.isPending}
 	<ListSkeleton />
 {:else if sites.data}
-	{@const list = sites.data}
+	{const list = $derived(sites.data)}
 	<div class="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
 		<div>
 			{#if list.length}

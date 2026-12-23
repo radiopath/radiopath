@@ -47,7 +47,7 @@
 {#if coverages.isPending || sites.isPending}
 	<ListSkeleton />
 {:else if coverages.data && sites.data}
-	{@const list = coverages.data}
+	{const list = $derived(coverages.data)}
 	{#if list.length}
 		<div class="rounded-lg border bg-card">
 			<Table.Root>

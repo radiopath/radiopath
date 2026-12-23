@@ -113,9 +113,9 @@
 		{#each series as s (s.label)}
 			<path d={line(s.points)} fill="none" stroke={s.color} stroke-width="2" />
 			{#each s.points as p (p.x)}
-				<circle cx={px(p.x)} cy={py(p.y)} r={p.x === hover ? 5 : 3} fill={s.color}
-					><title>{s.label}: {p.x}:00 UTC, {p.y.toFixed(1)} {unit}</title></circle
-				>
+				<circle cx={px(p.x)} cy={py(p.y)} r={p.x === hover ? 5 : 3} fill={s.color}>
+					<title>{s.label}: {p.x}:00 UTC, {p.y.toFixed(1)} {unit}</title>
+				</circle>
 			{/each}
 		{/each}
 		{#if hover != null}

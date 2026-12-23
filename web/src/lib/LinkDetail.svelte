@@ -24,9 +24,9 @@
 	<Button variant="outline" href="{path}/report.pdf" target="_blank" rel="noopener" data-sveltekit-reload>Print report</Button>
 </PageHead>
 {#if shared}
-	<Alert.Root class="mb-4"
-		>Shared read-only view{#if d.share}, valid until {day(d.share.expires_at)}{/if}.</Alert.Root
-	>
+	<Alert.Root class="mb-4">
+		Shared read-only view{#if d.share}, valid until {day(d.share.expires_at)}{/if}.
+	</Alert.Root>
 {/if}
 {#if r}
 	<StatTiles
@@ -65,10 +65,9 @@
 					<td class="font-mono">{d.site_b.antenna_height_m.toFixed(1)} m</td>
 				</tr>
 				{#if r}
-					<tr
-						><td>Ground elevation</td><td class="font-mono">{r.terrain_a_m.toFixed(0)} m</td><td class="font-mono">{r.terrain_b_m.toFixed(0)} m</td
-						></tr
-					>
+					<tr>
+						<td>Ground elevation</td><td class="font-mono">{r.terrain_a_m.toFixed(0)} m</td><td class="font-mono">{r.terrain_b_m.toFixed(0)} m</td>
+					</tr>
 				{/if}
 			</tbody>
 		</table>
@@ -138,7 +137,7 @@
 					<tr><td>EIRP</td><td class="num">{r.eirp_dbm.toFixed(1)} dBm</td></tr>
 					<tr><td>Received level</td><td class="num">{r.rx_level_dbm.toFixed(1)} dBm</td></tr>
 					{#if d.measured_rx_dbm != null}
-						{@const delta = d.measured_rx_dbm - r.rx_level_dbm}
+						{const delta = $derived(d.measured_rx_dbm - r.rx_level_dbm)}
 						<tr>
 							<td>Measured level</td>
 							<td class="num">

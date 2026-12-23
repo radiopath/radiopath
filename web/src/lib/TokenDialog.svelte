@@ -126,9 +126,9 @@
 			</Alert.Root>
 			<div class="flex min-w-0 gap-2">
 				<Input class="min-w-0 font-mono text-xs" readonly value={secret} aria-label="Token" onfocus={(e) => e.currentTarget.select()} />
-				<Button variant="outline" onclick={copy}
-					>{#if copied}<Check />Copied{:else}<Copy />Copy{/if}</Button
-				>
+				<Button variant="outline" onclick={copy}>
+					{#if copied}<Check />Copied{:else}<Copy />Copy{/if}
+				</Button>
 			</div>
 			<div class="min-w-0">
 				<p class="mb-1 text-xs text-muted-foreground">Try it</p>

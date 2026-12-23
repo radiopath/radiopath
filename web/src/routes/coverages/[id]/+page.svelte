@@ -68,7 +68,7 @@
 {#if c.isPending}
 	<DetailSkeleton />
 {:else if c.data && job}
-	{@const d = c.data}
+	{const d = $derived(c.data)}
 	<CoverageDetail {d} path="/coverages/{id}" {save}>
 		{#snippet badge()}<JobBadge id="job-badge" state={job.state} />{/snippet}
 		{#snippet actions()}

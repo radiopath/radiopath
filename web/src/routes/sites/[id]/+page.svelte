@@ -13,7 +13,7 @@
 
 <PageHead title="Edit site"><Button variant="outline" href="/sites">Back to sites</Button></PageHead>
 {#if site.data}
-	{@const s = site.data}
+	{const s = $derived(site.data)}
 	<SiteForm {id} initial={{ name: s.name, lat: String(s.lat), lon: String(s.lon), antenna_height_m: String(s.antenna_height_m) }} />
 {:else}
 	<FormErrors error={site.error} />

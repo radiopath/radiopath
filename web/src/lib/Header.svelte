@@ -37,20 +37,22 @@
 						'-mb-px flex h-12 items-center border-b-2 text-[13px] hover:text-foreground',
 						page.url.pathname.startsWith(s.href) ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground'
 					]}
-					href={s.href}>{s.label}</a
+					href={s.href}
 				>
+					{s.label}
+				</a>
 			{/each}
 		</nav>
 	{/if}
 	<div class="ml-auto flex items-center gap-2">
 		{#if me.data}
-			{@const name = me.data.name}
+			{const name = $derived(me.data.name)}
 			<DropdownMenu.Root>
 				<DropdownMenu.Trigger>
 					{#snippet child({ props })}
-						<Button variant="ghost" size="sm" {...props}
-							><CircleUserRound /><span class="max-w-32 truncate">{name}</span><ChevronDown class="text-muted-foreground" /></Button
-						>
+						<Button variant="ghost" size="sm" {...props}>
+							<CircleUserRound /><span class="max-w-32 truncate">{name}</span><ChevronDown class="text-muted-foreground" />
+						</Button>
 					{/snippet}
 				</DropdownMenu.Trigger>
 				<DropdownMenu.Content align="end" class="w-48">

@@ -93,8 +93,10 @@
 						</Table.Cell>
 						<Table.Cell class="hidden sm:table-cell">
 							{#if t.last_used_at}<span title={new Date(t.last_used_at).toLocaleString()}>{fromNow(t.last_used_at)}</span>{:else}<span
-									class="text-muted-foreground">Never used</span
-								>{/if}
+									class="text-muted-foreground"
+								>
+									Never used
+								</span>{/if}
 						</Table.Cell>
 						<Table.Cell class="hidden lg:table-cell">{day(t.created_at)}</Table.Cell>
 						<Table.Cell class="text-right">

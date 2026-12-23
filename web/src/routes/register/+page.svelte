@@ -40,9 +40,9 @@
 				<Input name="name" autocomplete="username" autofocus required bind:value={name} />
 			</Field>
 			<Field label="Email"><Input name="email" type="email" autocomplete="email" required bind:value={email} /></Field>
-			<Field label="Password"
-				><Input name="password" type="password" autocomplete="new-password" minlength={10} required bind:value={password} /></Field
-			>
+			<Field label="Password">
+				<Input name="password" type="password" autocomplete="new-password" minlength={10} required bind:value={password} />
+			</Field>
 			<Field label="Repeat password">
 				<Input name="password2" type="password" autocomplete="new-password" minlength={10} required bind:value={password2} />
 			</Field>

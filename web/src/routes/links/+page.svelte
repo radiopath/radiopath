@@ -46,7 +46,7 @@
 {#if links.isPending || sites.isPending}
 	<ListSkeleton />
 {:else if links.data && sites.data}
-	{@const list = links.data}
+	{const list = $derived(links.data)}
 	{#if list.length}
 		<div class="rounded-lg border bg-card">
 			<Table.Root>

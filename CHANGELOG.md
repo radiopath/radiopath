@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Chore
 - Vite updated to 8.3.8, which closes CVE-2026-140097 (remote code execution in the dev server); production was not affected (by @HB9HIL)
 - parse5 updated to 8.1.1 (dependency of the API reference), which closes GHSA-wp8c-jm64-5g84 (by @HB9HIL)
+- Go deps updated (by @HB9HIL)
+- Web deps updated, among them SvelteKit 3.7, Svelte 5.63, Vite 8.4.5 and tailwind-variants 4; the undici and `@ai-sdk/provider-utils` overrides are removed, the API reference brings fixed versions itself (by @HB9HIL)
+- `{@const}` in the Svelte templates replaced by declaration tags, which Svelte 5.63 asks for (by @HB9HIL)
+- Playwright updated to 1.66.1 and Mailpit to 1.35.1 (by @HB9HIL)
 
 ## [2.4.4] - 2026-12-06
 

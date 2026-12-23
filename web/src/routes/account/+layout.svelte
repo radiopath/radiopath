@@ -21,8 +21,10 @@
 					page.url.pathname === t.href ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground'
 				]}
 				aria-current={page.url.pathname === t.href ? 'page' : undefined}
-				href={t.href}>{t.label}</a
+				href={t.href}
 			>
+				{t.label}
+			</a>
 		{/each}
 	</nav>
 </div>

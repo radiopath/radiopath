@@ -36,9 +36,9 @@
 	<Button variant="outline" href="{path}/report.pdf" target="_blank" rel="noopener" data-sveltekit-reload>Print report</Button>
 </PageHead>
 {#if shared}
-	<Alert.Root class="mb-4"
-		>Shared read-only view{#if d.share}, valid until {day(d.share.expires_at)}{/if}.</Alert.Root
-	>
+	<Alert.Root class="mb-4">
+		Shared read-only view{#if d.share}, valid until {day(d.share.expires_at)}{/if}.
+	</Alert.Root>
 {/if}
 {@render status?.()}
 {#if d.note}<Alert.Root class="mb-4 border-warn/50 text-warn">{d.note}</Alert.Root>{/if}
@@ -62,9 +62,9 @@
 				<tr>
 					<td>Site (TX)</td>
 					<td>
-						{d.site.name}<br /><span class="font-mono text-xs text-muted-foreground"
-							>{d.site.lat.toFixed(5)}, {d.site.lon.toFixed(5)}, antenna {d.site.antenna_height_m.toFixed(1)} m above ground</span
-						>
+						{d.site.name}<br /><span class="font-mono text-xs text-muted-foreground">
+							{d.site.lat.toFixed(5)}, {d.site.lon.toFixed(5)}, antenna {d.site.antenna_height_m.toFixed(1)} m above ground
+						</span>
 					</td>
 				</tr>
 				<tr><td>Frequency / polarization</td><td class="num">{d.frequency_mhz.toFixed(3)} MHz, {d.polarization}</td></tr>

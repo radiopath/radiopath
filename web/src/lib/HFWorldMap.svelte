@@ -91,8 +91,8 @@
 	{/each}
 	{#each values as v, i (i)}
 		{#if v >= 0}
-			{@const r = Math.floor(i / map.cols)}
-			{@const c = i % map.cols}
+			{const r = $derived(Math.floor(i / map.cols))}
+			{const c = $derived(i % map.cols)}
 			<rect x={c * step} y={r * step} width={step} height={step} fill={heat(v)} fill-opacity="0.4">
 				<title>{90 - step * (r + 0.5)}°, {-180 + step * (c + 0.5)}°: {v} %</title>
 			</rect>
@@ -113,7 +113,9 @@
 			fill="var(--cp-fg)"
 			stroke="var(--cp-surface)"
 			stroke-width="0.6"
-			paint-order="stroke">{end}</text
+			paint-order="stroke"
 		>
+			{end}
+		</text>
 	{/each}
 </svg>

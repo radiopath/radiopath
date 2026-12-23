@@ -57,9 +57,9 @@
 					<tr>
 						<th class="text-left font-medium whitespace-nowrap">{f} MHz</th>
 						{#each hours as h (h)}
-							<th class={['font-mono tabular-nums', h === hover ? 'font-medium text-foreground underline' : 'font-normal text-muted-foreground']}
-								>{String(h).padStart(2, '0')}</th
-							>
+							<th class={['font-mono tabular-nums', h === hover ? 'font-medium text-foreground underline' : 'font-normal text-muted-foreground']}>
+								{String(h).padStart(2, '0')}
+							</th>
 						{/each}
 					</tr>
 				</thead>
@@ -72,22 +72,26 @@
 										type="button"
 										class={['hover:underline', r.key === selected && 'font-medium text-primary']}
 										aria-current={r.key === selected ? 'true' : undefined}
-										onclick={() => onpick(r.key)}>{r.label}</button
+										onclick={() => onpick(r.key)}
 									>
+										{r.label}
+									</button>
 								{:else}
 									{r.label}
 								{/if}
 							</td>
 							{#each hours as h (h)}
-								{@const p = at(r, h, f)}
-								{@const v = p ? value(p) : null}
+								{const p = $derived(at(r, h, f))}
+								{const v = $derived(p ? value(p) : null)}
 								<td
 									class="h-5 min-w-6 rounded-sm text-center font-mono text-[10px] tabular-nums"
 									style:background-color={v == null ? undefined : `color-mix(in srgb, ${heat(v)} 70%, transparent)`}
 									title={title(r, h, p, v)}
 									data-hot={h === hover ? '' : undefined}
-									onpointerenter={() => (hover = h)}>{v == null ? '–' : v.toFixed(0)}</td
+									onpointerenter={() => (hover = h)}
 								>
+									{v == null ? '–' : v.toFixed(0)}
+								</td>
 							{/each}
 						</tr>
 					{/each}

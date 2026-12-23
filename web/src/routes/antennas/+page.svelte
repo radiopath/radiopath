@@ -168,8 +168,9 @@
 							<Table.Row>
 								<Table.Cell class="w-20 sm:w-28">{@html a.pattern_svg}</Table.Cell>
 								<Table.Cell class="hidden w-28 sm:table-cell">
-									{#if a.elevation_svg}{@html a.elevation_svg}{:else}<span class="text-muted-foreground" title="mirrors the azimuth cut">&mdash;</span
-										>{/if}
+									{#if a.elevation_svg}{@html a.elevation_svg}{:else}<span class="text-muted-foreground" title="mirrors the azimuth cut">
+											&mdash;
+										</span>{/if}
 								</Table.Cell>
 								<Table.Cell class="break-words whitespace-normal">
 									{a.name}{#if a.source}<br /><span class="font-mono text-xs text-muted-foreground">{a.source}</span>{/if}

@@ -560,7 +560,7 @@
 				</span>
 			</Field>
 			{#each [['tx_antenna_id', 'tx_gain_dbi', 'tx_azimuth_deg', 'TX'], ['rx_antenna_id', 'rx_gain_dbi', 'rx_azimuth_deg', 'RX']] as const as [ant, gain, az, label] (ant)}
-				{@const sel = antennas.data?.find((a) => String(a.id) === v[ant])}
+				{const sel = $derived(antennas.data?.find((a) => String(a.id) === v[ant]))}
 				<Field wide label="{label} antenna">
 					<NativeSelect class="w-68" name={ant} bind:value={v[ant]}>
 						<option value="">isotropic</option>
@@ -654,12 +654,12 @@
 						<Field wide {label}><Input class="max-w-68 font-mono" {name} inputmode="decimal" bind:value={v[name]} /></Field>
 					{/each}
 				{/if}
-				<Field wide label="Bandwidth (Hz)"
-					><Input class="max-w-68 font-mono" name="bandwidth_hz" inputmode="decimal" bind:value={v.bandwidth_hz} /></Field
-				>
-				<Field wide label="Required SNR (dB)"
-					><Input class="max-w-68 font-mono" name="required_snr_db" inputmode="decimal" bind:value={v.required_snr_db} /></Field
-				>
+				<Field wide label="Bandwidth (Hz)">
+					<Input class="max-w-68 font-mono" name="bandwidth_hz" inputmode="decimal" bind:value={v.bandwidth_hz} />
+				</Field>
+				<Field wide label="Required SNR (dB)">
+					<Input class="max-w-68 font-mono" name="required_snr_db" inputmode="decimal" bind:value={v.required_snr_db} />
+				</Field>
 			{/if}
 			<Field wide label="SNR percentile (1 to 99)">
 				<Input class="max-w-68 font-mono" name="snr_percentile" inputmode="numeric" bind:value={v.snr_percentile} />
@@ -736,7 +736,7 @@
 								month={heatBody?.month ?? 6}
 							/>
 						</div>
-						{@const hour = String(heatmap.frames[heatFrame]?.hour_utc ?? '').padStart(2, '0')}
+						{const hour = $derived(String(heatmap.frames[heatFrame]?.hour_utc ?? '').padStart(2, '0'))}
 						{#if heatmap.frames.length > 1}
 							<label class="flex items-center gap-3 text-sm">
 								<span class="w-24 shrink-0 font-mono tabular-nums">{hour}:00 UTC</span>

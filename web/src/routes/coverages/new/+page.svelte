@@ -20,7 +20,7 @@
 {#if !from}
 	<CoverageForm initial={coverageValues()} />
 {:else if orig.data}
-	{@const o = orig.data}
+	{const o = $derived(orig.data)}
 	<CoverageForm initial={{ ...coverageValues(o), name: `${o.name} (copy)` }} legend={o.custom_legend ? o : undefined} />
 {:else}
 	<FormErrors error={orig.error} />

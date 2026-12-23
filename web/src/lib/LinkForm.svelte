@@ -174,9 +174,9 @@
 </script>
 
 {#if sites.data && sites.data.length < 2}
-	<Alert.Root class="mb-4 border-warn/50 text-warn"
-		><span>Create at least two <a class="underline" href="/sites/new">sites</a> first.</span></Alert.Root
-	>
+	<Alert.Root class="mb-4 border-warn/50 text-warn">
+		<span>Create at least two <a class="underline" href="/sites/new">sites</a> first.</span>
+	</Alert.Root>
 {/if}
 {#snippet num(name: keyof LinkValues, label: string, placeholder = '')}
 	<Field wide {label}><Input class="max-w-68 font-mono" {name} inputmode="decimal" {placeholder} bind:value={v[name]} /></Field>
@@ -217,8 +217,9 @@
 				<span
 					class="inline-flex size-4 cursor-help items-center justify-center border text-[10px] text-muted-foreground"
 					title="Extra loss on top of the model: buildings, screening, or woods the canopy layer does not have. Trees at both ends are computed from the canopy layer (ITU-R P.833) when one is configured and shown on the detail page. Without one, a rule of thumb at 5 to 6 GHz is about 1 dB per metre of foliage, saturating near 30 to 40 dB behind woodland; a few dB at VHF. Best set from the difference between the measured and the predicted level below."
-					>?</span
 				>
+					?
+				</span>
 			</span>
 		</Field>
 		<Field wide label="Polarization">
