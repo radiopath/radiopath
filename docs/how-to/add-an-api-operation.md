@@ -43,6 +43,10 @@ huma.Register(api, op("get-site-elevation", http.MethodGet, "/api/sites/{id}/ele
   back in one 422 with their location.
 - Set `DefaultStatus` for answers other than 200 (`http.StatusCreated`, `http.StatusNoContent`, `http.StatusAccepted`)
   and list further error codes in `Errors`.
+- An operation that changes something reports it to the [audit log](../reference/metrics-and-logging.md#audit-log)
+  after saving: `auditChange(ctx, before, after)`, plus `auditID(ctx, id)` for a new object. Pass a type without
+  secrets, email addresses and coordinates and add it to `TestAuditViews`. Operation, status and user are logged
+  without your help. A POST that stores nothing goes into `auditQuiet` in `internal/web/audit.go`.
 
 Run `go vet ./...` and `go tool staticcheck ./...`; a schema huma cannot handle panics at registration, which
 `make api` shows right away.

@@ -217,7 +217,13 @@ func (s *Server) registerCoverages(api huma.API) {
 		if err != nil {
 			return nil, s.storeErr(err)
 		}
-		return s.coverageOut(ctx, owner, id)
+		auditID(ctx, id)
+		out, err := s.coverageOut(ctx, owner, id)
+		if err != nil {
+			return nil, err
+		}
+		auditChange(ctx, nil, auditCoverage(out.Body))
+		return out, nil
 	})
 
 	huma.Register(api, op("get-coverage", http.MethodGet, "/api/coverages/{id}", scopeCoveragesRead, "One coverage with its job state and the rasters that can be shown on top"),
@@ -254,18 +260,33 @@ func (s *Server) registerCoverages(api huma.API) {
 		}
 		cov.ID = in.ID
 		cov.TxGainDBi = s.antennaGain(ctx, owner, cov.TxAntennaID, cov.TxGainDBi)
+		before, err := s.coverageOut(ctx, owner, in.ID)
+		if err != nil {
+			return nil, err
+		}
 		if err := s.Store.UpdateCoverage(ctx, cov); err != nil {
 			return nil, s.storeErr(err)
 		}
-		return s.coverageOut(ctx, owner, in.ID)
+		out, err := s.coverageOut(ctx, owner, in.ID)
+		if err != nil {
+			return nil, err
+		}
+		auditChange(ctx, auditCoverage(before.Body), auditCoverage(out.Body))
+		return out, nil
 	})
 
 	o = op("delete-coverage", http.MethodDelete, "/api/coverages/{id}", scopeCoveragesWrite, "Delete a coverage")
 	o.DefaultStatus = http.StatusNoContent
 	huma.Register(api, o, func(ctx context.Context, in *IDPath) (*struct{}, error) {
-		if err := s.Store.DeleteCoverage(ctx, userOf(ctx).ID, in.ID); err != nil {
+		owner := userOf(ctx).ID
+		before, err := s.coverageOut(ctx, owner, in.ID)
+		if err != nil {
+			return nil, err
+		}
+		if err := s.Store.DeleteCoverage(ctx, owner, in.ID); err != nil {
 			return nil, s.storeErr(err)
 		}
+		auditChange(ctx, auditCoverage(before.Body), nil)
 		return nil, nil
 	})
 
@@ -291,10 +312,21 @@ func (s *Server) registerCoverages(api huma.API) {
 		IDPath
 		Body CoverageView
 	}) (*struct{}, error) {
+		owner := userOf(ctx).ID
+		before, err := s.coverageOut(ctx, owner, in.ID)
+		if err != nil {
+			return nil, err
+		}
 		ids := in.Body.Overlays[:min(len(in.Body.Overlays), store.MaxCoveragesPerUser)]
-		if err := s.Store.SetCoverageView(ctx, userOf(ctx).ID, in.ID, int16(in.Body.Opacity), ids, in.Body.Circles); err != nil {
+		if err := s.Store.SetCoverageView(ctx, owner, in.ID, int16(in.Body.Opacity), ids, in.Body.Circles); err != nil {
 			return nil, s.storeErr(err)
 		}
+		// read back: the store drops overlays that are not the user's
+		after, err := s.coverageOut(ctx, owner, in.ID)
+		if err != nil {
+			return nil, err
+		}
+		auditChange(ctx, before.Body.View, after.Body.View)
 		return nil, nil
 	})
 
@@ -310,6 +342,7 @@ func (s *Server) registerCoverages(api huma.API) {
 		if err != nil {
 			return nil, err
 		}
+		auditAdd(ctx, "expires_at", out.Body.Share.ExpiresAt)
 		return &struct{ Body Share }{*out.Body.Share}, nil
 	})
 
@@ -333,6 +366,7 @@ func (s *Server) registerCoverages(api huma.API) {
 		if err != nil {
 			return nil, s.storeErr(err)
 		}
+		auditID(ctx, c.ID)
 		extra, err := s.Store.CoveragesByID(ctx, c.OwnerID, c.ViewOverlays)
 		if err != nil {
 			return nil, s.storeErr(err)

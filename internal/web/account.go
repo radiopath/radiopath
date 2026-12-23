@@ -124,7 +124,6 @@ func (s *Server) sendVerification(ctx context.Context, u store.User, email strin
 		return false, err
 	}
 	if n > verifyUserMax {
-		s.Log.Warn("confirmation mail rate limited", "user", u.Name)
 		return false, nil
 	}
 	return true, s.sendLink(ctx, u, email, store.TokenVerify)
@@ -177,7 +176,6 @@ func (s *Server) registerAccount(api huma.API) {
 		if !sent {
 			return nil, huma.Error429TooManyRequests(tooMany(mailWindow))
 		}
-		s.Log.Info("email change requested", "user", u.Name)
 		return &EmailOutput{Status: http.StatusAccepted}, nil
 	})
 
@@ -203,7 +201,6 @@ func (s *Server) registerAccount(api huma.API) {
 		if err != nil {
 			return nil, s.storeErr(err)
 		}
-		s.Log.Info("password changed", "user", u.Name)
 		return &SessionOutput{SetCookie: c}, nil
 	})
 
@@ -214,7 +211,7 @@ func (s *Server) registerAccount(api huma.API) {
 			if err != nil {
 				return nil, s.storeErr(err)
 			}
-			s.Log.Info("other sessions revoked", "user", u.Name, "count", n)
+			auditAdd(ctx, "count", n)
 			out := &SessionsOutput{}
 			out.Body.Count = n
 			return out, nil
@@ -298,6 +295,7 @@ func (s *Server) registerMailFlows(api huma.API) {
 		if err != nil {
 			return nil, s.storeErr(err)
 		}
+		auditActor(ctx, u)
 		err = s.Store.SetEmail(ctx, u.ID, email)
 		if errors.Is(err, store.ErrExists) {
 			return nil, huma.Error409Conflict("That address is already used by another account.")
@@ -308,7 +306,6 @@ func (s *Server) registerMailFlows(api huma.API) {
 		if u.Email != "" && !strings.EqualFold(u.Email, email) {
 			s.mailLater(u.Email, "Your Radiopath address was changed", fmt.Sprintf(changedMail, u.Name, s.BaseURL+"/forgot"))
 		}
-		s.Log.Info("email confirmed", "user", u.Name)
 		metrics.Events.WithLabelValues(metrics.EventEmailVerified).Inc()
 		return nil, nil
 	})
@@ -332,10 +329,16 @@ func (s *Server) registerMailFlows(api huma.API) {
 			if err != nil {
 				return nil, s.storeErr(err)
 			}
-			if _, err := s.sendVerification(ctx, u, email); err != nil {
+			sent, err := s.sendVerification(ctx, u, email)
+			if err != nil {
 				return nil, s.storeErr(err)
 			}
-			s.Log.Info("confirmation resent", "user", u.Name)
+			auditAdd(ctx, "target", u.Name)
+			if sent {
+				auditAdd(ctx, "outcome", "link sent")
+			} else {
+				auditAdd(ctx, "outcome", "rate limited")
+			}
 		}
 		return nil, nil
 	})
@@ -363,13 +366,12 @@ func (s *Server) registerMailFlows(api huma.API) {
 				return nil, s.storeErr(err)
 			}
 			if n > l.max {
-				s.Log.Warn("reset rate limited", "remote", ip)
 				return nil, huma.Error429TooManyRequests(tooMany(mailWindow))
 			}
 		}
 		u, err := s.Store.UserByEmail(ctx, email)
 		if errors.Is(err, store.ErrNotFound) {
-			s.Log.Info("reset requested for unknown address", "remote", ip)
+			auditAdd(ctx, "outcome", "unknown address")
 			return nil, nil
 		}
 		if err != nil {
@@ -378,7 +380,8 @@ func (s *Server) registerMailFlows(api huma.API) {
 		if err := s.sendLink(ctx, u, email, store.TokenReset); err != nil {
 			return nil, s.storeErr(err)
 		}
-		s.Log.Info("reset link sent", "user", u.Name)
+		auditAdd(ctx, "target", u.Name)
+		auditAdd(ctx, "outcome", "link sent")
 		return nil, nil
 	})
 
@@ -422,10 +425,10 @@ func (s *Server) registerMailFlows(api huma.API) {
 		if err != nil {
 			return nil, s.storeErr(err)
 		}
+		auditActor(ctx, u)
 		if err := s.setPassword(ctx, u, in.Body.Password); err != nil {
 			return nil, s.storeErr(err)
 		}
-		s.Log.Info("password reset", "user", u.Name)
 		metrics.Events.WithLabelValues(metrics.EventPasswordReset).Inc()
 		return nil, nil
 	})

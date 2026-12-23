@@ -81,6 +81,8 @@ func (s *Server) registerSites(api huma.API) {
 		if err != nil {
 			return nil, s.storeErr(err)
 		}
+		auditID(ctx, st.ID)
+		auditChange(ctx, nil, auditSite(st))
 		return &SiteOutput{toSite(st)}, nil
 	})
 
@@ -103,9 +105,15 @@ func (s *Server) registerSites(api huma.API) {
 				return nil, err
 			}
 			st.ID = in.ID
+			before, err := s.Store.GetSite(ctx, st.OwnerID, in.ID)
+			if err != nil {
+				return nil, s.storeErr(err)
+			}
 			if err := s.Store.UpdateSite(ctx, st); err != nil {
 				return nil, s.storeErr(err)
 			}
+			auditChange(ctx, auditSite(before), auditSite(st))
+			auditAdd(ctx, "position_changed", before.Lat != st.Lat || before.Lon != st.Lon)
 			return &SiteOutput{toSite(st)}, nil
 		})
 
@@ -114,13 +122,19 @@ func (s *Server) registerSites(api huma.API) {
 	o.Errors = append(o.Errors, http.StatusConflict)
 	o.Description = "409 while a link or coverage uses the site."
 	huma.Register(api, o, func(ctx context.Context, in *IDPath) (*struct{}, error) {
-		err := s.Store.DeleteSite(ctx, userOf(ctx).ID, in.ID)
+		owner := userOf(ctx).ID
+		before, err := s.Store.GetSite(ctx, owner, in.ID)
+		if err != nil {
+			return nil, s.storeErr(err)
+		}
+		err = s.Store.DeleteSite(ctx, owner, in.ID)
 		if errors.Is(err, store.ErrInUse) {
 			return nil, huma.Error409Conflict("Site is used by a link or coverage and cannot be deleted.")
 		}
 		if err != nil {
 			return nil, s.storeErr(err)
 		}
+		auditChange(ctx, auditSite(before), nil)
 		return nil, nil
 	})
 }

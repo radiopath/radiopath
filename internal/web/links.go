@@ -224,7 +224,13 @@ func (s *Server) registerLinks(api huma.API) {
 		if err != nil {
 			return nil, s.storeErr(err)
 		}
-		return s.linkOut(ctx, owner, id)
+		auditID(ctx, id)
+		out, err := s.linkOut(ctx, owner, id)
+		if err != nil {
+			return nil, err
+		}
+		auditChange(ctx, nil, out.Body.LinkInput)
+		return out, nil
 	})
 
 	o = op("get-link", http.MethodGet, "/api/links/{id}", scopeLinksRead, "One link with its path analysis")
@@ -254,18 +260,33 @@ func (s *Server) registerLinks(api huma.API) {
 			}
 			l.ID = in.ID
 			s.applyAntennaGains(ctx, &l)
+			before, err := s.Store.GetLink(ctx, owner, in.ID)
+			if err != nil {
+				return nil, s.storeErr(err)
+			}
 			if err := s.Store.UpdateLink(ctx, l); err != nil {
 				return nil, s.storeErr(err)
 			}
-			return s.linkOut(ctx, owner, in.ID)
+			out, err := s.linkOut(ctx, owner, in.ID)
+			if err != nil {
+				return nil, err
+			}
+			auditChange(ctx, toLink(before, "").LinkInput, out.Body.LinkInput)
+			return out, nil
 		})
 
 	o = op("delete-link", http.MethodDelete, "/api/links/{id}", scopeLinksWrite, "Delete a link")
 	o.DefaultStatus = http.StatusNoContent
 	huma.Register(api, o, func(ctx context.Context, in *IDPath) (*struct{}, error) {
-		if err := s.Store.DeleteLink(ctx, userOf(ctx).ID, in.ID); err != nil {
+		owner := userOf(ctx).ID
+		before, err := s.Store.GetLink(ctx, owner, in.ID)
+		if err != nil {
 			return nil, s.storeErr(err)
 		}
+		if err := s.Store.DeleteLink(ctx, owner, in.ID); err != nil {
+			return nil, s.storeErr(err)
+		}
+		auditChange(ctx, toLink(before, "").LinkInput, nil)
 		return nil, nil
 	})
 
@@ -281,6 +302,7 @@ func (s *Server) registerLinks(api huma.API) {
 		if err != nil {
 			return nil, err
 		}
+		auditAdd(ctx, "expires_at", out.Body.Share.ExpiresAt)
 		return &struct{ Body Share }{*out.Body.Share}, nil
 	})
 
@@ -304,6 +326,7 @@ func (s *Server) registerLinks(api huma.API) {
 		if err != nil {
 			return nil, s.storeErr(err)
 		}
+		auditID(ctx, l.ID)
 		return &LinkDetailOutput{toLinkDetail(s.linkAnalysis(ctx, l), s.shareURL("/s/l/"))}, nil
 	})
 }

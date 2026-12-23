@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Audit log: every change, login, admin action, PDF report, visit to a shared page and refused access writes one log line with `"msg":"audit"`, the user or API token, the client address and the old and new values; never passwords, tokens, email addresses or coordinates (by @HB9HIL)
+
+### Changed
+- The audit log replaces the single log lines such as `login`, `login failed`, `password changed`, `API token created` and `admin action`; log queries and alerts on them need an update. Failed logins now have level `info` instead of `warn` (by @HB9HIL)
+
 ### Fixed
 - The Vite dev server, Postgres, Valkey and Mailpit of `make dev` listen on 127.0.0.1 only instead of on all interfaces (by @HB9HIL)
 

@@ -77,6 +77,9 @@ func (s *Server) identify(r *http.Request) (store.User, *tokenAuth, error) {
 	h := r.Header.Get("Authorization")
 	if h == "" {
 		u, err := s.sessionUser(r)
+		if err == nil {
+			auditActor(r.Context(), u)
+		}
 		return u, nil, err
 	}
 	ctx := r.Context()
@@ -103,6 +106,8 @@ func (s *Server) identify(r *http.Request) (store.User, *tokenAuth, error) {
 	if err != nil {
 		return store.User{}, nil, err
 	}
+	auditActor(ctx, u)
+	auditOf(ctx).token = t.id
 	// a token logs in with every request, so maintenance mode stops it like a login
 	on, err := s.Store.Maintenance(ctx)
 	if err != nil {
@@ -230,7 +235,8 @@ func (s *Server) registerTokens(api huma.API) {
 		if err != nil {
 			return nil, s.storeErr(err)
 		}
-		s.Log.Info("API token created", "user", u.Name, "token", t.ID, "scopes", strings.Join(scopes, " "))
+		auditID(ctx, t.ID)
+		auditChange(ctx, nil, auditedToken{Name: name, Scopes: scopes, ExpiresAt: t.ExpiresAt})
 		metrics.Events.WithLabelValues(metrics.EventTokenCreated).Inc()
 		if s.Mail != nil && u.Email != "" {
 			expires := "never"
@@ -245,11 +251,9 @@ func (s *Server) registerTokens(api huma.API) {
 	o = op("delete-my-token", http.MethodDelete, "/api/me/tokens/{id}", scopeSession, "Revoke an API token")
 	o.DefaultStatus = http.StatusNoContent
 	huma.Register(api, o, func(ctx context.Context, in *IDPath) (*struct{}, error) {
-		u := userOf(ctx)
-		if err := s.Store.DeleteToken(ctx, u.ID, in.ID); err != nil {
+		if err := s.Store.DeleteToken(ctx, userOf(ctx).ID, in.ID); err != nil {
 			return nil, s.storeErr(err)
 		}
-		s.Log.Info("API token revoked", "user", u.Name, "token", in.ID)
 		metrics.Events.WithLabelValues(metrics.EventTokenRevoked).Inc()
 		return nil, nil
 	})

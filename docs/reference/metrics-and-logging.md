@@ -2,10 +2,10 @@
 
 ## Logging
 
-`log/slog` as JSON on stderr, nothing else. Radiopath logs events, not requests:
-logins and failed logins, admin actions, coverage jobs, and errors that produce
-a 5xx. There is deliberately no access log — a request that succeeds leaves no
-trace, and neither does a 404.
+`log/slog` as JSON on stderr, nothing else: startup, coverage jobs, warnings,
+errors that produce a 5xx, and the [audit log](#audit-log). There is
+deliberately no access log — ordinary page views, map tiles and health checks
+leave no trace.
 
 **If you want per-request logs, the reverse proxy in front of Radiopath has to
 produce them.** That is the only place they exist. The application will not grow
@@ -18,6 +18,51 @@ Use the label and prefix the pod name:
 ```sh
 kubectl -n radiopath-production logs -l app.kubernetes.io/component=web -f --prefix
 ```
+
+## Audit log
+
+Lines with `"msg":"audit"` tell who did what. Every operation that changes
+something writes one, successful or not: logins, account changes, sites,
+antennas, links, coverages, shares, API tokens and the actions of the admin
+panel. So do PDF reports, visits to shared pages, refused API tokens and
+requests refused with 403. Other reads are logged at `debug` level only.
+
+| Field | Content |
+|---|---|
+| `op`, `status` | the operation and the HTTP status. API operations have their ID from `/api/openapi.json` (`update-link`); the rest is `admin-…`, `report-…`, `image-…`, `composite-…`, `events-coverage` and `api-token-refused` |
+| `actor` | `type` (`user`, `operator` for the admin panel, `anonymous`), for users also `id` and `name` |
+| `api_token` | ID of the API token, when one was used |
+| `remote` | client address (needs `RADIOPATH_TRUST_PROXY` behind a proxy) |
+| `id` | the object: from the path, newly created, or behind the share link; its kind is in `op` |
+| `before`, `after` | old and new state, present only when the change was saved: `after` alone is a new object, `before` alone a deleted one |
+| `position_changed` | whether an update moved the site |
+| `expires_at` | end of a share |
+| `count` | how many sessions were logged out |
+| `login`, `target` | the name entered at login; the account a request without a login, or an admin action, is about |
+| `outcome`, `reason` | what really happened where the answer does not say (registration, reset mail); why a token was refused |
+
+Passwords, tokens, share URLs, email addresses and the coordinates of sites are
+never logged. User names, client addresses and the names users give their
+objects are, so treat the log as personal data.
+
+With Loki, for example, every change of one link and all failed logins:
+
+```logql
+{namespace="radiopath-production"} | json | msg="audit" | op=~".*-link" | id="42"
+{namespace="radiopath-production"} | json | msg="audit" | op="create-session" | status="401"
+```
+
+Limits:
+
+- Audit lines have level `info`: with `RADIOPATH_LOG_LEVEL` set to `warn` or
+  `error` there is no audit log, not even for failed logins.
+- A line is written after the change is saved, so a crash in between loses it.
+  With two changes of the same object at the same moment, `before` can be the
+  state before both.
+- `radiopath useradd` and `userdel` and changes made directly in the database do
+  not appear. The hourly cleanup only logs how many unconfirmed accounts it removed.
+- Radiopath keeps nothing itself. How long the lines last and who can change
+  them is decided by where the logs are collected.
 
 ## Metrics
 

@@ -152,6 +152,9 @@ minutes give HTTP 429, counted in the same table as the login limits. The cookie
 is `HttpOnly`, `SameSite=Strict` and scoped to `/admin`, and admin responses are
 never cached.
 
+Every admin action, like every login and every change users make, ends up in the
+[audit log](../reference/metrics-and-logging.md#audit-log).
+
 Two switches sit above the user list: **Revoke all sessions** logs everyone out
 at once, and **Maintenance mode** blocks new logins and shows a notice on the
 login page instead of the form (HTTP 503; registration is blocked with it).

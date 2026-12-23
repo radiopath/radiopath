@@ -120,6 +120,7 @@ func (s *Server) requireUser(scope string, next http.Handler) http.Handler {
 			http.Error(w, "not logged in", http.StatusUnauthorized)
 			return
 		case errors.As(err, &ae):
+			s.auditRefused(r.Context(), ae)
 			ae.header(w)
 			http.Error(w, ae.msg, ae.status)
 			return
@@ -225,6 +226,11 @@ func (s *Server) login(ctx context.Context, in *LoginInput) (*SessionOutput, err
 			name = u.Name
 		}
 	}
+	if strings.Contains(name, "@") {
+		auditAdd(ctx, "login", "(address)")
+	} else {
+		auditAdd(ctx, "login", name)
+	}
 
 	limits := []struct {
 		key string
@@ -237,7 +243,6 @@ func (s *Server) login(ctx context.Context, in *LoginInput) (*SessionOutput, err
 		}
 		if n >= l.max {
 			metrics.Logins.WithLabelValues("rate_limited").Inc()
-			s.Log.Warn("login rate limited", "user", name, "remote", ip)
 			return nil, huma.Error429TooManyRequests(tooMany(loginWindow))
 		}
 	}
@@ -257,7 +262,6 @@ func (s *Server) login(ctx context.Context, in *LoginInput) (*SessionOutput, err
 			}
 		}
 		metrics.Logins.WithLabelValues("failure").Inc()
-		s.Log.Warn("login failed", "user", name, "remote", ip)
 		return nil, huma.Error401Unauthorized("Wrong user name or password.")
 	}
 	if !u.Verified {
@@ -268,7 +272,7 @@ func (s *Server) login(ctx context.Context, in *LoginInput) (*SessionOutput, err
 		return nil, s.storeErr(err)
 	}
 	metrics.Logins.WithLabelValues("success").Inc()
-	s.Log.Info("login", "user", name)
+	auditActor(ctx, u)
 	return &SessionOutput{SetCookie: c}, nil
 }
 
@@ -333,7 +337,6 @@ func (s *Server) register(ctx context.Context, in *RegisterInput) (*struct{}, er
 		return nil, s.storeErr(err)
 	}
 	if n > registerIPMax {
-		s.Log.Warn("registration rate limited", "remote", ip)
 		return nil, huma.Error429TooManyRequests(tooMany(registerWindow))
 	}
 	name := strings.ToLower(strings.TrimSpace(in.Body.Name))
@@ -351,11 +354,11 @@ func (s *Server) register(ctx context.Context, in *RegisterInput) (*struct{}, er
 	if len(errs) > 0 {
 		return nil, huma.Error422UnprocessableEntity("Invalid input", errs...)
 	}
+	auditAdd(ctx, "target", name)
 	// counted before anything is looked up, so the limit says nothing about the address
 	if n, err := s.Store.RateHit(ctx, "register:mail:"+strings.ToLower(email), registerWindow); err != nil {
 		return nil, s.storeErr(err)
 	} else if n > registerMailMax {
-		s.Log.Warn("registration mails rate limited", "remote", ip)
 		return nil, huma.Error429TooManyRequests(tooMany(registerWindow))
 	}
 	hash, err := HashPassword(in.Body.Password)
@@ -364,7 +367,7 @@ func (s *Server) register(ctx context.Context, in *RegisterInput) (*struct{}, er
 	}
 	if u, err := s.Store.UserByEmail(ctx, email); err == nil {
 		s.mailLater(email, "Your Radiopath account", fmt.Sprintf(knownMail, u.Name, s.BaseURL+"/forgot"))
-		s.Log.Info("registration for a taken address", "remote", ip)
+		auditAdd(ctx, "outcome", "address taken")
 		return nil, nil
 	} else if !errors.Is(err, store.ErrNotFound) {
 		return nil, s.storeErr(err)
@@ -372,7 +375,7 @@ func (s *Server) register(ctx context.Context, in *RegisterInput) (*struct{}, er
 	id, err := s.Store.Register(ctx, name, email, hash)
 	if errors.Is(err, store.ErrExists) {
 		s.mailLater(email, "Choose another Radiopath user name", fmt.Sprintf(nameTakenMail, name, s.BaseURL+"/register"))
-		s.Log.Info("registration for a taken name", "remote", ip)
+		auditAdd(ctx, "outcome", "name taken")
 		return nil, nil
 	}
 	if err != nil {
@@ -381,7 +384,8 @@ func (s *Server) register(ctx context.Context, in *RegisterInput) (*struct{}, er
 	if err := s.sendLink(ctx, store.User{ID: id, Name: name}, email, store.TokenVerify); err != nil {
 		return nil, s.storeErr(err)
 	}
-	s.Log.Info("registered", "user", name, "remote", ip)
+	auditID(ctx, id)
+	auditAdd(ctx, "outcome", "registered")
 	metrics.Events.WithLabelValues(metrics.EventRegistered).Inc()
 	return nil, nil
 }

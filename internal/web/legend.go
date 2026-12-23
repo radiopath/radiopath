@@ -62,9 +62,19 @@ func (s *Server) registerLegend(api huma.API) {
 			}
 			mins, colors = l.Mins(), l.Hex()
 		}
-		if err := s.Store.SetCoverageLegend(ctx, userOf(ctx).ID, in.ID, mins, colors); err != nil {
+		owner := userOf(ctx).ID
+		before, err := s.coverageOut(ctx, owner, in.ID)
+		if err != nil {
+			return nil, err
+		}
+		if err := s.Store.SetCoverageLegend(ctx, owner, in.ID, mins, colors); err != nil {
 			return nil, s.storeErr(err)
 		}
+		after, err := s.coverageOut(ctx, owner, in.ID)
+		if err != nil {
+			return nil, err
+		}
+		auditChange(ctx, auditCoverage(before.Body), auditCoverage(after.Body))
 		return nil, nil
 	})
 }

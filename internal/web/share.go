@@ -85,6 +85,7 @@ func (s *Server) sharedLinkReport(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, err)
 		return
 	}
+	auditID(r.Context(), l.ID)
 	s.sendLinkReport(w, r, s.linkAnalysis(r.Context(), l), "")
 }
 
@@ -95,6 +96,7 @@ func (s *Server) sharedCoverageReport(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, err)
 		return
 	}
+	auditID(r.Context(), c.ID)
 	s.sendCoverageReport(w, r, c, "")
 }
 
@@ -105,6 +107,7 @@ func (s *Server) sharedCoverageComposite(w http.ResponseWriter, r *http.Request)
 		s.fail(w, err)
 		return
 	}
+	auditID(r.Context(), c.ID)
 	with := withIDs(r.URL.Query().Get("with"))
 	for _, n := range with {
 		if !slices.Contains(c.ViewOverlays, n) {
@@ -122,6 +125,7 @@ func (s *Server) sharedCoverageImage(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, err)
 		return
 	}
+	auditID(r.Context(), c.ID)
 	id := c.ID
 	if q := r.URL.Query().Get("id"); q != "" {
 		n, err := strconv.ParseInt(q, 10, 64)

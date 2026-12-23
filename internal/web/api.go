@@ -95,7 +95,7 @@ func (s *Server) apiConfig() huma.Config {
 
 // registerAPI registers the middleware and all API operations.
 func (s *Server) registerAPI(api huma.API) {
-	api.UseMiddleware(s.gate(api))
+	api.UseMiddleware(s.audit, s.gate(api))
 	s.registerConfig(api)
 	s.registerAuth(api)
 	s.registerMailFlows(api)
@@ -230,8 +230,8 @@ func (s *Server) authenticate(next http.Handler) http.Handler {
 		if c, err := r.Cookie(sessionCookie); err == nil && r.Header.Get("Authorization") == "" {
 			info.cookie = c.Value
 		}
-		ctx := context.WithValue(r.Context(), reqKey, info)
-		u, tok, err := s.identify(r)
+		ctx := startAudit(context.WithValue(r.Context(), reqKey, info), info.ip)
+		u, tok, err := s.identify(r.WithContext(ctx))
 		var ae *authError
 		switch {
 		case err == nil:
@@ -240,6 +240,7 @@ func (s *Server) authenticate(next http.Handler) http.Handler {
 				ctx = context.WithValue(ctx, tokenKey, tok)
 			}
 		case errors.As(err, &ae):
+			s.auditRefused(ctx, ae)
 			ae.header(w)
 			w.Header().Set("Content-Type", "application/problem+json")
 			w.WriteHeader(ae.status)

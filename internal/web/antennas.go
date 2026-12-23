@@ -138,7 +138,10 @@ func (s *Server) registerAntennas(api huma.API) {
 		if rec.ID, err = s.Store.CreateAntenna(ctx, rec); err != nil {
 			return nil, s.storeErr(err)
 		}
-		return &AntennaOutput{toAntenna(rec)}, nil
+		out := toAntenna(rec)
+		auditID(ctx, rec.ID)
+		auditChange(ctx, nil, auditAntenna(out))
+		return &AntennaOutput{out}, nil
 	})
 
 	o = op("create-antenna", http.MethodPost, "/api/antennas", scopeAntennasWrite, "Describe a sector antenna by hand")
@@ -152,7 +155,10 @@ func (s *Server) registerAntennas(api huma.API) {
 		if rec.ID, err = s.Store.CreateAntenna(ctx, rec); err != nil {
 			return nil, s.storeErr(err)
 		}
-		return &AntennaOutput{toAntenna(rec)}, nil
+		out := toAntenna(rec)
+		auditID(ctx, rec.ID)
+		auditChange(ctx, nil, auditAntenna(out))
+		return &AntennaOutput{out}, nil
 	})
 
 	o = op("update-antenna", http.MethodPut, "/api/antennas/{id}", scopeAntennasWrite, "Replace a manual antenna")
@@ -178,16 +184,24 @@ func (s *Server) registerAntennas(api huma.API) {
 		if err := s.Store.UpdateAntenna(ctx, rec); err != nil {
 			return nil, s.storeErr(err)
 		}
-		return &AntennaOutput{toAntenna(rec)}, nil
+		out := toAntenna(rec)
+		auditChange(ctx, auditAntenna(toAntenna(a)), auditAntenna(out))
+		return &AntennaOutput{out}, nil
 	})
 
 	o = op("delete-antenna", http.MethodDelete, "/api/antennas/{id}", scopeAntennasWrite, "Delete an antenna")
 	o.DefaultStatus = http.StatusNoContent
 	o.Description = "Links and coverages using it become omnidirectional."
 	huma.Register(api, o, func(ctx context.Context, in *IDPath) (*struct{}, error) {
-		if err := s.Store.DeleteAntenna(ctx, userOf(ctx).ID, in.ID); err != nil {
+		owner := userOf(ctx).ID
+		before, err := s.Store.GetAntenna(ctx, owner, in.ID)
+		if err != nil {
 			return nil, s.storeErr(err)
 		}
+		if err := s.Store.DeleteAntenna(ctx, owner, in.ID); err != nil {
+			return nil, s.storeErr(err)
+		}
+		auditChange(ctx, auditAntenna(toAntenna(before)), nil)
 		return nil, nil
 	})
 }

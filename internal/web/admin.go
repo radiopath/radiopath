@@ -74,6 +74,7 @@ func (s *Server) requireAdmin(next http.Handler) http.Handler {
 			s.adminLoginForm(w, r, http.StatusUnauthorized, "Session expired. Enter the token again.")
 			return
 		}
+		auditOperator(r.Context())
 		next.ServeHTTP(w, r)
 	})
 }
@@ -137,12 +138,10 @@ func (s *Server) adminLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if n > adminIPMax {
-		s.Log.Warn("admin login rate limited", "remote", ip)
 		s.adminLoginForm(w, r, http.StatusTooManyRequests, tooMany(adminWindow))
 		return
 	}
 	if !tokenMatches(s.AdminToken, r.PostFormValue("token")) {
-		s.Log.Warn("admin login failed", "remote", ip)
 		s.adminLoginForm(w, r, http.StatusUnauthorized, "Wrong token.")
 		return
 	}
@@ -152,12 +151,15 @@ func (s *Server) adminLogin(w http.ResponseWriter, r *http.Request) {
 		HttpOnly: true, Secure: secureCookie(r), SameSite: http.SameSiteStrictMode,
 		MaxAge: int(adminTTL.Seconds()),
 	})
-	s.Log.Info("admin login", "remote", ip)
+	auditOperator(r.Context())
 	http.Redirect(w, r, "/admin", http.StatusSeeOther)
 }
 
 // adminLogout clears the admin cookie and redirects to /admin.
 func (s *Server) adminLogout(w http.ResponseWriter, r *http.Request) {
+	if s.isAdmin(r) {
+		auditOperator(r.Context())
+	}
 	http.SetCookie(w, &http.Cookie{Name: adminCookie, Value: "", Path: "/admin", HttpOnly: true, Secure: secureCookie(r),
 		SameSite: http.SameSiteStrictMode, MaxAge: -1})
 	http.Redirect(w, r, "/admin", http.StatusSeeOther)
@@ -167,6 +169,7 @@ func (s *Server) adminLogout(w http.ResponseWriter, r *http.Request) {
 func (s *Server) adminCreateUser(w http.ResponseWriter, r *http.Request) {
 	name := strings.ToLower(strings.TrimSpace(r.PostFormValue("name")))
 	password := r.PostFormValue("password")
+	auditAdd(r.Context(), "target", name)
 	if errs := ValidateCredentials(name, password); len(errs) > 0 {
 		s.adminUsers(w, r, http.StatusUnprocessableEntity, adminData{Errors: errs, NewName: name})
 		return
@@ -176,7 +179,8 @@ func (s *Server) adminCreateUser(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, err)
 		return
 	}
-	if _, err := s.Store.CreateUser(r.Context(), name, hash); errors.Is(err, store.ErrExists) {
+	id, err := s.Store.CreateUser(r.Context(), name, hash)
+	if errors.Is(err, store.ErrExists) {
 		s.adminUsers(w, r, http.StatusUnprocessableEntity,
 			adminData{Errors: []string{"User name is already taken"}, NewName: name})
 		return
@@ -184,7 +188,7 @@ func (s *Server) adminCreateUser(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, err)
 		return
 	}
-	s.adminLog(r, "user created", name)
+	auditID(r.Context(), id)
 	http.Redirect(w, r, "/admin", http.StatusSeeOther)
 }
 
@@ -197,6 +201,7 @@ func (s *Server) adminPasswordForm(w http.ResponseWriter, r *http.Request) {
 func (s *Server) adminSetPassword(w http.ResponseWriter, r *http.Request) {
 	name := r.PathValue("name")
 	password := r.PostFormValue("password")
+	auditAdd(r.Context(), "target", name)
 	if errs := ValidateCredentials(name, password); len(errs) > 0 {
 		s.adminUsers(w, r, http.StatusUnprocessableEntity, adminData{Errors: errs})
 		return
@@ -213,33 +218,39 @@ func (s *Server) adminSetPassword(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, err)
 		return
 	}
-	s.adminLog(r, "password set", name)
 	http.Redirect(w, r, "/admin", http.StatusSeeOther)
 }
 
 // adminRevokeSessions logs the user in the path out everywhere and reports how many sessions went.
 func (s *Server) adminRevokeSessions(w http.ResponseWriter, r *http.Request) {
 	name := r.PathValue("name")
+	auditAdd(r.Context(), "target", name)
 	n, err := s.Store.DeleteUserSessions(r.Context(), name)
 	if err != nil {
 		s.fail(w, err)
 		return
 	}
-	s.adminLog(r, "sessions revoked", name)
+	auditAdd(r.Context(), "count", n)
 	s.adminUsers(w, r, http.StatusOK, adminData{Notice: name + ": " + strconv.FormatInt(n, 10) + " session(s) revoked"})
 }
 
 // adminDeleteUser deletes the user in the path; 404 if there is none.
 func (s *Server) adminDeleteUser(w http.ResponseWriter, r *http.Request) {
 	name := r.PathValue("name")
-	if err := s.Store.DeleteUser(r.Context(), name); errors.Is(err, store.ErrNotFound) {
+	auditAdd(r.Context(), "target", name)
+	// the ID is gone after the delete, and a deleted name can be taken again
+	u, _, err := s.Store.Credentials(r.Context(), name)
+	if err == nil {
+		auditID(r.Context(), u.ID)
+		err = s.Store.DeleteUser(r.Context(), name)
+	}
+	if errors.Is(err, store.ErrNotFound) {
 		s.adminUsers(w, r, http.StatusNotFound, adminData{Errors: []string{"No such user: " + name}})
 		return
 	} else if err != nil {
 		s.fail(w, err)
 		return
 	}
-	s.adminLog(r, "user deleted", name)
 	http.Redirect(w, r, "/admin", http.StatusSeeOther)
 }
 
@@ -250,7 +261,7 @@ func (s *Server) adminRevokeAllSessions(w http.ResponseWriter, r *http.Request) 
 		s.fail(w, err)
 		return
 	}
-	s.adminLog(r, "all sessions revoked", "*")
+	auditAdd(r.Context(), "count", n)
 	s.adminUsers(w, r, http.StatusOK, adminData{Notice: strconv.FormatInt(n, 10) + " session(s) revoked, everyone is logged out"})
 }
 
@@ -261,15 +272,6 @@ func (s *Server) adminMaintenance(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, err)
 		return
 	}
-	if on {
-		s.adminLog(r, "maintenance on", "*")
-	} else {
-		s.adminLog(r, "maintenance off", "*")
-	}
+	auditChange(r.Context(), nil, on)
 	http.Redirect(w, r, "/admin", http.StatusSeeOther)
-}
-
-// adminLog writes an audit line for an admin action with the caller's IP.
-func (s *Server) adminLog(r *http.Request, action, target string) {
-	s.Log.Info("admin action", "action", action, "target", target, "remote", s.clientIP(r))
 }
