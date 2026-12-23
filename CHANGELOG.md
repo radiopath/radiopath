@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.5.0] - 2026-12-23
+
 ### Added
 - Audit log: every change, login, admin action, PDF report, visit to a shared page and refused access writes one log line with `"msg":"audit"`, the user or API token, the client address and the old and new values; never passwords, tokens, email addresses or coordinates (by @HB9HIL)
 
