@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- The Vite dev server, Postgres, Valkey and Mailpit of `make dev` listen on 127.0.0.1 only instead of on all interfaces (by @HB9HIL)
+
+### Chore
+- Vite updated to 8.3.8, which closes CVE-2026-140097 (remote code execution in the dev server); production was not affected (by @HB9HIL)
+- parse5 updated to 8.1.1 (dependency of the API reference), which closes GHSA-wp8c-jm64-5g84 (by @HB9HIL)
+
 ## [2.4.4] - 2026-12-06
 
 ### Changed
